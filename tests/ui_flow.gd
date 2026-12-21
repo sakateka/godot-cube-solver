@@ -10,21 +10,31 @@ func check(condition: bool, message: String) -> void:
 		failures += 1
 		printerr("FAIL: ", message)
 
+func press_size(button: Button) -> void:
+	button.grab_focus()
+	for pressed in [true, false]:
+		var event := InputEventAction.new()
+		event.action = &"ui_accept"
+		event.pressed = pressed
+		root.push_input(event)
+
 func run_checks() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
 	var cube = scene.get_node("Cube")
 	var colors = scene.get_node("Control/UI/Header/Colors")
-	var selector = scene.get_node("Control/UI/Header/SizeSelector")
+	var sizes = scene.get_node("Control/UI/Header/SizeSelector/Buttons")
 	var panel = scene.get_node("Control/PanelContainer")
 	var solve = scene.get_node("Control/UI/Footer/SolveControls/Solve")
 	var next = scene.get_node("Control/UI/Footer/SolveControls/Next")
 	var prev = scene.get_node("Control/UI/Footer/SolveControls/Prev")
+	check(sizes.get_node("Three").button_pressed, "3x3 selected on startup")
 	for size in [3, 4]:
-		selector.select(size - 3)
-		colors._on_size_selected(size - 3)
-		check(cube.size == size, "select size %d" % size)
+		var selected: Button = sizes.get_node("Three" if size == 3 else "Four")
+		var other: Button = sizes.get_node("Four" if size == 3 else "Three")
+		press_size(selected)
+		check(cube.size == size and selected.button_pressed and not other.button_pressed, "select size %d" % size)
 		check(cube.scale.is_equal_approx(Vector3.ONE * (3.0 / size)), "camera framing %d" % size)
 		check(colors.color_use_counts == [0, 0, 0, 0, 0, 0], "initial colors %d" % size)
 		cube.fix_colors()
@@ -48,13 +58,20 @@ func run_checks() -> void:
 			cube._physics_process(3.0)
 		var before: String = cube.get_facelet()
 		solve.start_solving()
+		press_size(other)
+		check(cube.size == size and selected.button_pressed, "keep size during solve %d" % size)
 		var end = Time.get_ticks_msec() + 10000
 		while solve.is_solving and Time.get_ticks_msec() < end:
 			await process_frame
 		check(not solve.is_solving, "solve completed %d" % size)
 		check(solve.moves.size() > 0, "nonempty solution %d" % size)
+		press_size(selected)
+		check(cube.get_facelet() == before and not solve.moves.is_empty(), "reselect keeps cube and moves %d" % size)
 		for i in range(solve.moves.size()):
 			next._on_pressed()
+			if i == 0:
+				press_size(other)
+				check(cube.size == size and selected.button_pressed, "keep size during turn %d" % size)
 			cube._physics_process(3.0)
 		check(cube.get_facelet() == solved, "play solution %d" % size)
 		while solve.move_cursor > 0:
@@ -67,6 +84,8 @@ func run_checks() -> void:
 		while solve.is_solving and Time.get_ticks_msec() < end:
 			await process_frame
 		check(not solve.is_solving and solve.moves.is_empty() and solve.disabled, "discard stale result %d" % size)
+	press_size(sizes.get_node("Three"))
+	check(cube.size == 3 and sizes.get_node("Three").button_pressed, "return to 3x3")
 	solve.solve_revision = solve.state_revision
 	solve._on_solve_completed({"status": "invalid", "error": "invalid-or-mirrored-corner"})
 	var dialogs = solve.find_children("*", "AcceptDialog", false, false)

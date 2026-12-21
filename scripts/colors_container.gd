@@ -86,14 +86,15 @@ func mark_all_colors_as_used() -> void:
 	face_color_changed.emit()
 
 
-func _on_size_selected(index: int) -> void:
-	var selector: OptionButton = $"../SizeSelector"
+func _on_size_selected(cube_size: int) -> void:
+	if cube_size == G.cube.size:
+		return
 	var solve_btn: SolveButton = $"../../Footer/SolveControls/Solve"
 	if solve_btn.is_solving or G.cube.is_rotating():
-		selector.select(G.cube.size - 3)
+		var current: Button = $"../SizeSelector/Buttons".get_child(G.cube.size - 3)
+		current.button_pressed = true
 		return
-	G.cube.set_size(index + 3)
-	solve_btn.set_moves([])
+	G.cube.set_size(cube_size)
 
 
 func _on_white_focus_entered() -> void:
