@@ -4,124 +4,112 @@ extends Button
 @onready var left: Label = $"../../Rotations/Panel/Text/Left"
 @onready var right: Label = $"../../Rotations/Panel/Text/Right"
 
-@onready var normal_color: Color = get("theme_override_styles/normal").get("bg_color")
-@onready var hover_color: Color = get("theme_override_styles/hover").get("bg_color")
-@onready var focus_color: Color = get("theme_override_styles/focus").get("bg_color")
-
-# Background solving variables
-var solve_thread: Thread
-var is_solving: bool = false
+var solver := CubeSolver.new()
+var is_solving := false
 var animation_tween: Tween
+var moves := PackedStringArray()
+var move_cursor := 0
+var state_revision := 0
+var solve_revision := 0
 
 
-func _on_face_color_changed(solve_btn: SolveButton):
-	print("Face color changend")
-	get("theme_override_styles/normal").set("bg_color", normal_color)
-	get("theme_override_styles/hover").set("bg_color", hover_color)
-	get("theme_override_styles/focus").set("bg_color", focus_color)
-	solve_btn.disabled = G.color_manager.colors_available()
+func _ready() -> void:
+	set_process(false)
+
+
+func set_moves(new_moves: PackedStringArray) -> void:
+	moves = new_moves
+	move_cursor = 0
+	update_move_labels()
+
+
+func update_move_labels() -> void:
+	left.text = " ".join(moves.slice(0, move_cursor))
+	right.text = " ".join(moves.slice(move_cursor))
+
+
+func _on_face_color_changed() -> void:
+	state_revision += 1
+	set_moves([])
+	if is_solving:
+		solver.cancel()
+	else:
+		modulate = Color.WHITE
+		disabled = G.color_manager.colors_available()
+
 
 func _on_pressed() -> void:
 	if is_solving:
-		# Stop the current solving process
-		stop_solving()
+		solver.cancel()
 	else:
-		# Start solving in background
 		start_solving()
 
+
 func start_solving() -> void:
-	if is_solving:
+	if is_solving or G.cube.is_rotating():
 		return
-
-	print("Starting background solve...")
+	solve_revision = state_revision
+	if not solver.start(G.cube.get_facelet(), G.cube.size):
+		_on_solve_completed({"status": "error", "error": "Could not start solver."})
+		return
 	is_solving = true
-
-	# Reset the global cancellation flag
-	Min2PhaseInstance.global_sctx.should_stop = false
-
-	# Get facelet from main thread before starting background thread
-	var facelet: String = G.cube.get_facelet()
-
-	# Change button text and start animation
 	text = "Stop"
-	start_animation()
+	animation_tween = create_tween().set_loops()
+	for color in [Color.LIGHT_GREEN, Color.LIGHT_CORAL, Color.LIGHT_BLUE, Color.WHITE]:
+		animation_tween.tween_property(self, "modulate", color, 0.5)
+	set_process(true)
 
-	# Create and start background thread with facelet parameter
-	solve_thread = Thread.new()
-	solve_thread.start(_solve_in_background.bind(facelet))
 
-func stop_solving() -> void:
-	if not is_solving:
-		return
+func _process(_delta: float) -> void:
+	var result := solver.poll()
+	if not result.is_empty():
+		_on_solve_completed(result)
 
-	print("Stopping solve...")
-	# Set the global cancellation flag
-	Min2PhaseInstance.global_sctx.should_stop = true
 
-func _solve_in_background(facelet: String) -> void:
-	print("Facelet: ", facelet)
-
-	# Call the solve function in background thread
-	var solution: String = Min2PhaseInstance.solve(facelet, 25)
-
-	print("Solution: ", solution)
-
-	# Store result for main thread
-	call_deferred("_on_solve_completed", solution)
-
-func _on_solve_completed(solution: String = "") -> void:
+func _on_solve_completed(result: Dictionary) -> void:
+	set_process(false)
 	is_solving = false
-
-	# Reset button text
 	text = "Solve"
-
-	# Stop animation
-	stop_animation()
-
-	# Clean up thread (but don't wait for it to finish)
-	if solve_thread:
-		solve_thread.wait_to_finish()
-		solve_thread = null
-
-	# Update UI with solution
-	if not solution.begins_with("Error"):
-		left.text = ""
-		right.text = solution
-		get("theme_override_styles/normal").set("bg_color", normal_color)
-		get("theme_override_styles/hover").set("bg_color", hover_color)
-		get("theme_override_styles/focus").set("bg_color", focus_color)
-	else:
-		get("theme_override_styles/normal").set("bg_color", Color.RED)
-		get("theme_override_styles/hover").set("bg_color", Color.RED)
-		get("theme_override_styles/focus").set("bg_color", Color.RED)
-
-
-func start_animation() -> void:
-	# Create pulsating color animation
-	animation_tween = create_tween()
-	animation_tween.set_loops()
-
-	# Define colors for pulsation
-	var color1 = Color(0.2, 0.8, 0.2, 1.0)  # Green
-	var color2 = Color(0.8, 0.2, 0.2, 1.0)  # Red
-	var color3 = Color(0.2, 0.2, 0.8, 1.0)  # Blue
-
-	# Animate between colors
-	animation_tween.tween_property(self, "modulate", color1, 0.5)
-	animation_tween.tween_property(self, "modulate", color2, 0.5)
-	animation_tween.tween_property(self, "modulate", color3, 0.5)
-	animation_tween.tween_property(self, "modulate", Color.WHITE, 0.5)
-
-func stop_animation() -> void:
 	if animation_tween:
 		animation_tween.kill()
 		animation_tween = null
-
-	# Reset to normal color
 	modulate = Color.WHITE
+	disabled = G.color_manager.colors_available()
+	if solve_revision != state_revision or result.status == "cancelled":
+		return
+	if result.status == "ok":
+		set_moves(result.moves)
+		return
+
+	set_moves([])
+	modulate = Color.RED
+	var dialog := AcceptDialog.new()
+	dialog.title = "Cannot solve"
+	dialog.dialog_text = _error_message(result.error)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.close_requested.connect(dialog.queue_free)
+	add_child(dialog)
+	dialog.popup_centered()
+
+
+func _error_message(reason: String) -> String:
+	match reason:
+		"invalid-length", "unknown-colour", "colour-count":
+			return "Fill every sticker and use the correct number of each color."
+		"centre-count":
+			return "Check the number of center stickers for each color."
+		"invalid-corner", "invalid-or-mirrored-corner", "duplicate-corner":
+			return "Invalid corner colors. Check that every corner is entered correctly."
+		"twisted-corner":
+			return "A corner is twisted. Check the orientation of the corner colors."
+		"invalid-wing", "duplicate-wing":
+			return "Invalid edge colors. Check both stickers on each edge piece."
+		"flipped-edge":
+			return "An edge is flipped. Check the orientation of the edge colors."
+		"permutation-parity":
+			return "Two pieces are swapped. Check the positions of the edges and corners."
+	return reason
+
 
 func _exit_tree() -> void:
-	# Clean up when node is removed
-	if is_solving:
-		stop_solving()
-		solve_thread.wait_to_finish()
+	solver.cancel()

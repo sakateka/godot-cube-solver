@@ -5,16 +5,105 @@
 <img width="216" alt="image" src="https://github.com/user-attachments/assets/c5403e83-1cc0-4ce8-825c-0e08bc936bb2" />
 
 
-A small Godot 4.4 app that visualizes and solves a 3×3 Rubik’s Cube using the Min2Phase (Kociemba) method. Touch-friendly, moderately fast, and offline.
+An offline Godot 4.8 app for solving 3×3 and 4×4 cubes. A Rust GDExtension handles
+both sizes. Godot draws the cube and plays the solution one move at a time.
 
-### Try it
-- Android: export an APK in Godot (Project → Export → Android), then install it.
+### Using the app
 
-### Run from source
-- Open this folder in Godot 4.4.
-- Run the main scene: `scenes/main.tscn`.
+Choose a size and tap the stickers to enter the colors. Use each color 9 times
+on a 3×3 or 16 times on a 4×4. Press `Solve`, then use `Next` and `Prev` to step
+through the moves. `Stop` cancels a pending result. The reduction search checks
+for cancellation between steps. A running Min2Phase call finishes in its worker
+thread and the app discards its result.
 
-### How to use
-- Tap stickers to set colors, or use the UI buttons.
-- Buttons: `Solve`, `Reset`, `Clear`, `Prev/Next`, and rotation helpers.
-- The solver uses the bundled `addons/min2phase` port.
+On both sizes, the solved cube has white on top, green in front and red on
+the right. Yellow is opposite white, blue is opposite green and orange is
+opposite red. If your cube swaps blue and yellow, enter the colors as you see
+them. Both solvers recognize that arrangement too.
+
+The rotation panel follows the MoYu booklet. Read each turn while looking
+straight at the named face. A prime (`'`) reverses the turn and `2` means 180°.
+
+| Move | Layers turned clockwise | Equivalent notation |
+| --- | --- | --- |
+| `R` | Right face | `R` |
+| `r` | Both right layers | `Rw` (wide) |
+| `MR` | Inner layer next to the right face | `2R` |
+
+The same rule applies to `U R F D L B`. For example, `r U2 r'` moves centers
+and `u' R U R' F R' F' R u` pairs edges.
+
+### Build and run
+
+Install Rust 1.94 or newer, Make and Godot 4.8. The extension uses the Godot 4.7
+API bundled with godot-rust 0.5.6. Build it for the editor's platform before
+importing the project. On Linux x86-64 run
+
+```sh
+make linux
+godot --headless --editor --import
+godot
+```
+
+Use `make macos` on macOS or `make windows` on Windows x86-64 with a Unix shell.
+The build places the native library in `addons/solver/bin`.
+
+For Android ARM64, install the Godot 4.8 export templates, Android SDK Platform 36,
+Build Tools 36.1.0 and the NDK. Configure the Android SDK and JDK 17 paths in
+Godot and set `ANDROID_NDK_HOME` to the NDK directory.
+The Makefile defaults to a Linux x86-64 host. On macOS set `NDK_HOST=darwin-x86_64`.
+
+```sh
+rustup target add aarch64-linux-android
+make android
+godot --headless --export-debug Android solver.apk
+```
+
+For the iOS device target, install the Apple toolchain on macOS and run
+`rustup target add aarch64-apple-ios` followed by `make ios`.
+
+### Solver
+
+Both sizes use `min2phase` 0.2.4. The 3×3 solver allows up to 22 moves,
+as does the direct 3×3 finish on a 4×4 with uniform centers and paired
+edges. The solver corrects orientation and permutation parity when needed.
+
+For a mixed 4×4, the solver tries six assignments of opposite colors and
+keeps twelve ways to split the edges. It searches for moves that pair the
+edges and solve the centers together. If the search runs out of candidates,
+it can also pair the edges and finish the centers separately.
+
+The solver compares complete solutions, including the Min2Phase finish
+with a limit of 21 moves. It combines turns about the same axis and
+checks the shortest result by replaying it on the original cube.
+Each displayed move counts once, including half turns and wide turns.
+
+Cargo uses the Cube4 data in `rust/tables` to build tables for the last
+four moves of the edge split, the last six moves of the joint search and
+the routes that solve centers while preserving pairs. The extension embeds
+these tables. Min2Phase initializes its own tables once per process.
+
+The 4×4 reduction code and tables are adapted from
+[MrDenzzz/cube-solver](https://github.com/MrDenzzz/cube-solver/tree/950fa93285640b2e64431a74186513f31d43b613)
+([MIT](LICENSE), Copyright (c) 2026 Denis).
+
+To regenerate the two base files, check out the linked commit and link
+`packages/cube-core` as `node_modules/@cube/core` in that checkout.
+Run the following from this project with Node.js 22.6 or newer.
+
+```sh
+node --experimental-strip-types tools/generate_cube4_tables.mjs /path/to/cube-solver
+```
+
+### Tests and timing
+
+```sh
+make test
+godot --headless --script tests/solver_benchmark.gd -- 10000
+```
+
+`make test` builds the Linux library and runs the Rust and Godot tests.
+Set `GODOT` to the executable path if needed. The benchmark uses seed 420444
+and generates 25 turns per 3×3 and 40 per 4×4. It times each `CubeSolver.solve`
+call, running the 3×3 cases first. Outside the timed interval, it replays the
+answers using sticker permutations recorded from the animated Godot cube.

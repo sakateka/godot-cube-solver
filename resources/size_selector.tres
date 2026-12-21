@@ -1,0 +1,60 @@
+[gd_resource type="Theme" format=3 uid="uid://vau6uogsvfua"]
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.82, 0.86, 0.93, 1)
+corner_radius_top_left = 42
+corner_radius_top_right = 42
+corner_radius_bottom_right = 42
+corner_radius_bottom_left = 42
+corner_detail = 12
+
+[sub_resource type="StyleBoxFlat" id="Selected"]
+content_margin_left = 52.0
+content_margin_right = 52.0
+bg_color = Color(0.29, 0.25, 0.54, 1)
+corner_radius_top_left = 34
+corner_radius_top_right = 34
+corner_radius_bottom_right = 34
+corner_radius_bottom_left = 34
+corner_detail = 12
+shadow_color = Color(0.12, 0.12, 0.32, 0.18)
+shadow_size = 5
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+content_margin_left = 52.0
+content_margin_right = 52.0
+bg_color = Color(1, 1, 1, 0.3)
+corner_radius_top_left = 34
+corner_radius_top_right = 34
+corner_radius_bottom_right = 34
+corner_radius_bottom_left = 34
+corner_detail = 12
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+content_margin_left = 52.0
+content_margin_right = 52.0
+
+[resource]
+default_font_size = 52
+PanelContainer/styles/panel = SubResource("Track")
+HBoxContainer/constants/separation = 8
+Button/colors/font_color = Color(0.18, 0.2, 0.32, 1)
+Button/colors/font_focus_color = Color(0.18, 0.2, 0.32, 1)
+Button/colors/font_hover_color = Color(0.18, 0.2, 0.32, 1)
+Button/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/colors/icon_normal_color = Color(0.29, 0.32, 0.46, 1)
+Button/colors/icon_focus_color = Color(0.29, 0.32, 0.46, 1)
+Button/colors/icon_hover_color = Color(0.29, 0.32, 0.46, 1)
+Button/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/icon_pressed_color = Color(1, 1, 1, 1)
+Button/constants/h_separation = 24
+Button/styles/normal = SubResource("Empty")
+Button/styles/hover = SubResource("Hover")
+Button/styles/hover_pressed = SubResource("Selected")
+Button/styles/pressed = SubResource("Selected")

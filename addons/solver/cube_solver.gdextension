@@ -1,0 +1,10 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+linux.x86_64 = "res://addons/solver/bin/linux/libcube_solver.so"
+android.arm64 = "res://addons/solver/bin/android/libcube_solver.so"
+macos = "res://addons/solver/bin/macos/libcube_solver.dylib"
+ios.arm64 = "res://addons/solver/bin/ios/libcube_solver.a"
+windows.x86_64 = "res://addons/solver/bin/windows/cube_solver.dll"

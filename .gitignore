@@ -4,3 +4,5 @@
 rust/target
 solver.apk
 solver.apk.idsig
+/addons/solver/bin/
+/review-*.comments
