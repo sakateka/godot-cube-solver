@@ -32,3 +32,15 @@ pub fn selected(values: &[u8], belongs: impl Fn(u8) -> bool) -> u32 {
         .enumerate()
         .fold(0, |mask, (i, &v)| mask | (u32::from(belongs(v)) << i))
 }
+
+// Lehmer rank of a prefix of a permutation of twelve edges. A suffix
+// continues the same ranking with the prefix values already marked.
+pub fn rank(values: &[u8], mut used: u32) -> usize {
+    let mut rank = 0;
+    for &v in values {
+        let below = (used & ((1 << v) - 1)).count_ones();
+        rank = rank * (12 - used.count_ones() as usize) + v as usize - below as usize;
+        used |= 1 << v;
+    }
+    rank
+}

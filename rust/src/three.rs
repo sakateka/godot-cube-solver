@@ -5,15 +5,17 @@ use crate::{
 };
 
 // Limit the time spent looking for short solutions on positions such as the superflip.
-const MAX_MOVES: u8 = 22;
-
 pub fn solve(cube: Stickers<54>, search: &Search) -> Result<Vec<Turn>> {
+    solve_with_limit(cube, search, 22)
+}
+
+pub fn solve_with_limit(cube: Stickers<54>, search: &Search, max_moves: u8) -> Result<Vec<Turn>> {
     let facelets = cube.validated_facelets()?;
     if cube.is_solved() {
         return Ok(Vec::new());
     }
     search.check()?;
-    let solution = min2phase::solve(&facelets, MAX_MOVES);
+    let solution = min2phase::solve(&facelets, max_moves);
     search.check()?;
     parse_moves(&solution).map_err(|_| Error::Search)
 }

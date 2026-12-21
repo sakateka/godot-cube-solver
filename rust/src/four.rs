@@ -2,12 +2,14 @@
 use crate::{
     Search,
     coordinates::{selected, subset},
+    joint::{self, Start},
     model::{Error, Pieces, Result, Stickers, Turn, odd, parse_moves},
     pairing,
     reduction::{
         LOW, MOVES, Matching, Route, SECOND, SPLIT_DEPTH, Slots, TABLES, centre_index,
-        move_centres, move_split, split_index, word,
+        move_centres, move_split, route_group, split_index, word,
     },
+    shorten::{compact, short_solution},
     three,
 };
 
@@ -75,18 +77,13 @@ fn collect(
     Ok(())
 }
 
-fn suffixes(index: usize) -> &'static [[u8; 8]] {
-    let (offsets, _) = include_bytes!(concat!(env!("OUT_DIR"), "/offsets")).as_chunks::<8>();
-    let bytes = include_bytes!(concat!(env!("OUT_DIR"), "/suffixes"));
-    let Ok(group) = offsets.binary_search_by_key(&index, |row| word(row, 0)) else {
-        return &[];
-    };
-    let start = word(&offsets[group], 1);
-    let end = word(&offsets[group + 1], 1);
-    bytes[start..end].as_chunks::<8>().0
-}
-
-fn finish_split(index: usize, wings: Slots, remaining: usize, path: &mut Vec<Turn>) -> bool {
+fn finish_split(
+    index: usize,
+    wings: Slots,
+    remaining: usize,
+    path: &mut Vec<Turn>,
+    visit: &mut impl FnMut(&[Turn]) -> Result<bool>,
+) -> Result<bool> {
     let mut pairs = [0u32; 12];
     let mut high = 0u32;
     for (i, &wing) in wings.iter().enumerate() {
@@ -95,7 +92,12 @@ fn finish_split(index: usize, wings: Slots, remaining: usize, path: &mut Vec<Tur
             high |= 1 << i;
         }
     }
-    for row in suffixes(index) {
+    let rows = route_group(
+        index,
+        include_bytes!(concat!(env!("OUT_DIR"), "/offsets")),
+        include_bytes!(concat!(env!("OUT_DIR"), "/suffixes")),
+    );
+    for row in rows {
         let route = Route(word(row, 1) as u32);
         if route.count() != remaining {
             continue;
@@ -104,11 +106,16 @@ fn finish_split(index: usize, wings: Slots, remaining: usize, path: &mut Vec<Tur
         // and an even number of high-to-low crossings give a legal split.
         let mask = word(row, 0) as u32;
         if (high & mask).count_ones().is_multiple_of(2) && pairs.iter().all(|p| p & mask != 0) {
+            let prefix = path.len();
             path.extend(route);
-            return true;
+            let done = visit(path)?;
+            path.truncate(prefix);
+            if done {
+                return Ok(true);
+            }
         }
     }
-    false
+    Ok(false)
 }
 
 fn split(
@@ -116,11 +123,12 @@ fn split(
     wings: Slots,
     remaining: usize,
     path: &mut Vec<Turn>,
+    visit: &mut impl FnMut(&[Turn]) -> Result<bool>,
     search: &Search,
 ) -> Result<bool> {
     search.check()?;
     if remaining <= SPLIT_DEPTH {
-        return Ok(finish_split(index, wings, remaining, path));
+        return finish_split(index, wings, remaining, path, visit);
     }
     for m in SECOND {
         let turn = Turn(m);
@@ -133,7 +141,7 @@ fn split(
         }
         let moved = MOVES[m].wings.map(|i| wings[i as usize]);
         path.push(turn);
-        if split(next, moved, remaining - 1, path, search)? {
+        if split(next, moved, remaining - 1, path, visit, search)? {
             return Ok(true);
         }
         path.pop();
@@ -141,26 +149,61 @@ fn split(
     Ok(false)
 }
 
-fn separate(pieces: Pieces, search: &Search) -> Result<Vec<Turn>> {
+// Any opposite pair can go to the right and left. The other two pairs
+// can be assigned in either order. These relabellings preserve handedness
+// and require no physical turns.
+const LAYOUTS: [[u8; 6]; 6] = [
+    [0, 1, 2, 3, 4, 5],
+    [1, 2, 0, 4, 5, 3],
+    [2, 0, 1, 5, 3, 4],
+    [3, 2, 1, 0, 5, 4],
+    [4, 0, 2, 1, 3, 5],
+    [5, 1, 0, 2, 4, 3],
+];
+const SPLITS: usize = 12;
+
+fn separate(cube: Stickers<96>, search: &Search) -> Result<Vec<Start>> {
     let mut candidates = Vec::new();
-    let mut path = Vec::new();
-    collect(
-        pieces.centres,
-        pieces.wings,
-        first_distance(&pieces.centres),
-        &mut path,
-        &mut candidates,
-        search,
-    )?;
-    candidates.sort_by_key(Candidate::bound);
-    let mut total = candidates.first().ok_or(Error::Search)?.bound();
+    for layout in LAYOUTS {
+        let labelled = Stickers(cube.0.map(|c| layout[c as usize]));
+        let pieces = labelled.pieces()?;
+        let mut group = Vec::new();
+        collect(
+            pieces.centres,
+            pieces.wings,
+            first_distance(&pieces.centres),
+            &mut Vec::new(),
+            &mut group,
+            search,
+        )?;
+        candidates.extend(group.into_iter().map(|candidate| (candidate, labelled)));
+    }
+    candidates.sort_by_key(|(candidate, _)| candidate.bound());
+    let mut total = candidates.first().ok_or(Error::Search)?.0.bound();
+    let mut starts = Vec::new();
     loop {
-        for start in candidates.iter().take_while(|c| c.bound() <= total) {
+        for (start, labelled) in candidates.iter().take_while(|(c, _)| c.bound() <= total) {
             let depth = total - start.moves.len();
-            if split(start.index, start.wings, depth, &mut path, search)? {
-                let mut moves = start.moves.clone();
-                moves.extend(path);
-                return Ok(moves);
+            let mut visit = |moves: &[Turn]| {
+                let pieces = labelled.apply(moves).pieces()?;
+                let (edges, pll) = pairing(&pieces)?;
+                let centre = centre_index(&pieces.centres, pll);
+                starts.push(Start {
+                    moves: moves.to_vec(),
+                    edges,
+                    centre,
+                });
+                Ok(starts.len() == SPLITS)
+            };
+            if split(
+                start.index,
+                start.wings,
+                depth,
+                &mut start.moves.clone(),
+                &mut visit,
+                search,
+            )? {
+                return Ok(starts);
             }
         }
         total += 1;
@@ -182,10 +225,9 @@ fn pairing(pieces: &Pieces) -> Result<(Matching, bool)> {
     Ok((matching, pll))
 }
 
-fn complete(pieces: Pieces, search: &Search) -> Result<Vec<Turn>> {
-    let (matching, pll) = pairing(&pieces)?;
-    let mut path = pairing::pair(matching, search)?;
-    let mut centre = centre_index(&pieces.centres, pll);
+fn complete(start: &Start, search: &Search) -> Result<Vec<Turn>> {
+    let mut path = pairing::pair(start.edges, search)?;
+    let mut centre = start.centre;
     if TABLES.third[centre] == u8::MAX {
         return Err(Error::Search);
     }
@@ -232,34 +274,49 @@ fn finish(mut cube: Stickers<96>, search: &Search) -> Result<Vec<Turn>> {
 }
 
 pub fn solve(cube: Stickers<96>, search: &Search) -> Result<Vec<Turn>> {
-    let (cube, pieces) = match cube.pieces() {
-        Ok(pieces) => (cube, pieces),
+    let cube = match cube.pieces() {
+        Ok(_) => cube,
         Err(original) => {
             // The palette assigns blue to D and yellow to B. The MoYu
             // colour scheme swaps these two. Validate the entire cube
             // before accepting that labelling, including all 24 wings.
             let moyu = Stickers(cube.0.map(|c| [0, 1, 2, 5, 4, 3][c as usize]));
-            (moyu, moyu.pieces().map_err(|_| original)?)
+            moyu.pieces().map_err(|_| original)?;
+            moyu
         }
     };
+    if cube.is_solved() {
+        return Ok(Vec::new());
+    }
+    if let Some(moves) = short_solution(cube) {
+        return Ok(moves);
+    }
     if cube.reduced().is_some() {
         // Uniform centres may still have the wrong relative colour order.
         match finish(cube, search) {
-            Ok(moves) if cube.apply(&moves).is_solved() => return Ok(moves),
+            Ok(moves) if cube.apply(&moves).is_solved() => return Ok(compact(&moves)),
             Err(Error::Cancelled) => return Err(Error::Cancelled),
             _ => {}
         }
     }
-    // A single inner or wide turn can disturb every edge in a slice.
-    for turn in (18..54).map(Turn) {
-        if cube.apply(&[turn]) == Stickers::solved() {
-            return Ok(vec![turn]);
-        }
+    let starts = separate(cube, search)?;
+    let mut routes = joint::routes(&starts, search)?;
+    if routes.is_empty() {
+        let first = &starts[0];
+        let mut path = first.moves.clone();
+        path.extend(complete(first, search)?);
+        routes.push(path);
     }
-    let mut path = separate(pieces, search)?;
-    let split = cube.apply(&path);
-    let pairs = complete(split.pieces()?, search)?;
-    path.extend(&pairs);
-    path.extend(finish(split.apply(&pairs), search)?);
-    Ok(path)
+    let mut answers = Vec::new();
+    for mut path in routes {
+        // The joint goal includes parity. Compare complete solutions, since
+        // a longer reduction can leave a simpler 3×3 position.
+        let reduced = cube.apply(&path).reduced().ok_or(Error::Search)?;
+        path.extend(three::solve_with_limit(reduced, search, 21)?);
+        answers.push(compact(&path));
+    }
+    answers
+        .into_iter()
+        .min_by_key(Vec::len)
+        .ok_or(Error::Search)
 }

@@ -57,16 +57,24 @@ For the iOS device target, install the Apple toolchain on macOS and run
 
 ### Solver
 
-Both sizes share `min2phase` 0.2.4 with a limit of 22 moves for the 3×3 stage.
-A 4×4 with uniform centers and paired edges can go straight to this stage
-after any necessary parity corrections. Otherwise the solver groups centers,
-pairs edges and finishes the centers with moves that preserve the pairs.
-It replays every solution on the input stickers.
+Both sizes use `min2phase` 0.2.4. The 3×3 solver allows up to 22 moves,
+as does the direct 3×3 finish on a 4×4 with uniform centers and paired
+edges. The solver corrects orientation and permutation parity when needed.
 
-The base Cube4 tables live in `rust/tables`. Cargo computes the final four
-moves of the second reduction phase for each supported pattern and builds
-the center routes. All reduction tables are embedded in the native library.
-Min2Phase initializes its own tables once per process.
+For a mixed 4×4, the solver tries six assignments of opposite colors and
+keeps twelve ways to split the edges. It searches for moves that pair the
+edges and solve the centers together. If the search runs out of candidates,
+it can also pair the edges and finish the centers separately.
+
+The solver compares complete solutions, including the Min2Phase finish
+with a limit of 21 moves. It combines turns about the same axis and
+checks the shortest result by replaying it on the original cube.
+Each displayed move counts once, including half turns and wide turns.
+
+Cargo uses the Cube4 data in `rust/tables` to build tables for the last
+four moves of the edge split, the last six moves of the joint search and
+the routes that solve centers while preserving pairs. The extension embeds
+these tables. Min2Phase initializes its own tables once per process.
 
 The 4×4 reduction code and tables are adapted from
 [MrDenzzz/cube-solver](https://github.com/MrDenzzz/cube-solver/tree/950fa93285640b2e64431a74186513f31d43b613)

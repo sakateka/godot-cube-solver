@@ -10,6 +10,7 @@ pub const SECOND: [usize; 23] = [
 ];
 pub const THIRD: [usize; 17] = [0, 1, 2, 4, 6, 7, 8, 9, 10, 11, 13, 15, 16, 17, 19, 22, 25];
 pub const SPLIT_DEPTH: usize = 4;
+pub const JOINT_DEPTH: usize = 6;
 pub const WINGS: usize = 24;
 pub type Slots = [u8; WINGS];
 pub type Matching = [u8; 12];
@@ -105,6 +106,26 @@ pub fn centre_index(c: &Slots, pll: bool) -> usize {
     ((rank(c, UD, 0) * 70 + rank(c, FB, 2)) * 70 + rank(c, RL, 1)) * 2 + usize::from(pll)
 }
 
+// A half turn of the whole cube exchanges the colours on two pairs of
+// opposite faces. Complementing a four-of-eight subset maps rank i to 69-i.
+// All four labellings have the same edge matching and permutation parity.
+pub fn orientations(index: usize) -> [usize; 4] {
+    let u = index / 9800;
+    let f = index / 140 % 70;
+    let r = index / 2 % 70;
+    [
+        (u, f, r),
+        (u, 69 - f, 69 - r),
+        (69 - u, f, 69 - r),
+        (69 - u, 69 - f, r),
+    ]
+    .map(|(a, b, c)| ((a * 70 + b) * 70 + c) * 2 + (index & 1))
+}
+
+pub fn canonical_centre(index: usize) -> usize {
+    orientations(index).into_iter().min().unwrap()
+}
+
 pub fn move_centres(index: usize, m: usize) -> usize {
     let ud = word(TABLES.ud, index / 9800 * 27 + m);
     let fb = word(TABLES.fb, index / 140 % 70 * 27 + m);
@@ -148,4 +169,18 @@ impl Iterator for Route {
         self.0 >>= 5;
         Some(Turn(m as usize))
     }
+}
+
+pub fn route_group(
+    index: usize,
+    offsets: &'static [u8],
+    bytes: &'static [u8],
+) -> &'static [[u8; 8]] {
+    let (offsets, _) = offsets.as_chunks::<8>();
+    let Ok(group) = offsets.binary_search_by_key(&index, |row| word(row, 0)) else {
+        return &[];
+    };
+    let start = word(&offsets[group], 1);
+    let end = word(&offsets[group + 1], 1);
+    bytes[start..end].as_chunks::<8>().0
 }

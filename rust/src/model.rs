@@ -53,6 +53,10 @@ impl Turn {
         self.0 % 3 + 1
     }
 
+    pub fn inverse(self) -> Self {
+        Self(self.0 / 3 * 3 + 3 - self.power())
+    }
+
     pub fn layers(self) -> RangeInclusive<usize> {
         match self.0 / 18 {
             0 => 0..=0,

@@ -78,3 +78,48 @@ fn rejects_impossible_three_by_three_positions() {
         Err(Error::Invalid("twisted-corner"))
     );
 }
+
+#[test]
+fn short_scrambles_take_at_most_as_many_turns_to_solve() {
+    for scramble in ["MR", "r U", "r U MR'", "r U2 f' ML"] {
+        let turns = parse_moves(scramble).unwrap();
+        let cube = Stickers::<96>::solved().apply(&turns);
+        let solution = four::solve(cube, &Search(&AtomicBool::new(false))).unwrap();
+        assert!(solution.len() <= turns.len(), "{scramble}");
+        assert!(cube.apply(&solution).is_solved());
+    }
+}
+
+#[test]
+fn compact_turns_preserve_every_sticker() {
+    // Give each sticker a distinct label so even swaps of like colours show up.
+    let labelled = Stickers::<96>(std::array::from_fn(|i| i as u8));
+    let turns = (0..54).map(Turn).filter(|m| m.face() % 3 == 0);
+    for a in turns.clone() {
+        for b in turns.clone() {
+            for c in turns.clone() {
+                let moves = [a, b, c];
+                let short = shorten::compact(&moves);
+                assert!(short.len() <= moves.len());
+                assert_eq!(labelled.apply(&short), labelled.apply(&moves));
+            }
+        }
+    }
+    let moves = parse_moves("R L U F F' U' R' ML").unwrap();
+    assert_eq!(shorten::compact(&moves), parse_moves("l").unwrap());
+}
+
+#[test]
+fn joint_reduction_keeps_mixed_solutions_short() {
+    let inputs = [
+        "LDBULLBFURBUURBBRBUFBFUDLFDRFFLRLDDURBLUUDFDLLRDFUDRLBRDLDRFLFFDUBRBUUFFLLUFBBFDRRLFBURRBDLUBDRD",
+        "BLRRULUUFFFLLBBDBBLFRDURLBFLURUDUDDLUUDUDRRBUDRFBLBRFRBBLLLBFLUBUFDFFLDBRURRLUDRDFFLUBFRDDBDRFFD",
+        "DDRLFUFRRFDFLBLFURBDDLBUDLUDLURRDUURRBDFLBURRLDFDBFUBUDBFFRUULFBRLDBLRFBFRLDBRLFFUBBFBRUBLDUULDL",
+    ];
+    let search = Search(&AtomicBool::new(false));
+    let mut total = 0;
+    for input in inputs {
+        total += search.solve(input, 4).unwrap().len();
+    }
+    assert!(total <= 50 * inputs.len(), "{total} moves");
+}

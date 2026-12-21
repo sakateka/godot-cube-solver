@@ -1,8 +1,10 @@
 mod coordinates;
 mod four;
+mod joint;
 mod model;
 mod pairing;
 mod reduction;
+mod shorten;
 mod three;
 
 use godot::prelude::*;

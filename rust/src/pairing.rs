@@ -1,6 +1,7 @@
 //! Pair the twelve edges using Cube4's symmetry-reduced pattern database.
 use crate::{
     Search,
+    coordinates::rank,
     model::{Error, Result, Turn},
     reduction::{Matching, PAIRED, THIRD, move_matching, section, word},
 };
@@ -33,17 +34,7 @@ static DATABASE: LazyLock<Database> = LazyLock::new(|| {
     Database { classes, distances }
 });
 
-fn rank(values: &[u8], mut used: u32) -> usize {
-    let mut rank = 0;
-    for &v in values {
-        let below = (used & ((1 << v) - 1)).count_ones();
-        rank = rank * (12 - used.count_ones() as usize) + v as usize - below as usize;
-        used |= 1 << v;
-    }
-    rank
-}
-
-fn distance(state: Matching) -> u8 {
+fn residue(state: Matching) -> u8 {
     let class = word(DATABASE.classes, rank(&state[..4], 0));
     let sym = SYMMETRIES[class & 7];
     let mut canonical = [0; 12];
@@ -57,6 +48,30 @@ fn distance(state: Matching) -> u8 {
 }
 
 const UNKNOWN: u8 = 3;
+const OUTSIDE: u8 = 10; // Cube4 stores distances through depth nine.
+
+// Each step changes the true distance by -1, 0 or 1. Its residue modulo
+// three identifies the change even at the boundary of the database.
+pub fn next_distance(parent: u8, edges: Matching) -> u8 {
+    let value = residue(edges);
+    if value == UNKNOWN {
+        return OUTSIDE;
+    }
+    match (value + 12 - parent) % 3 {
+        0 => parent,
+        1 => parent + 1,
+        _ => parent - 1,
+    }
+}
+
+pub fn distance(edges: Matching) -> Result<u8> {
+    if residue(edges) == UNKNOWN {
+        return Ok(OUTSIDE);
+    }
+    let mut count = 0;
+    descend(edges, |_| count += 1)?;
+    Ok(count)
+}
 
 fn enter(
     state: Matching,
@@ -66,7 +81,7 @@ fn enter(
 ) -> Result<Option<Matching>> {
     search.check()?;
     if depth == 0 {
-        return Ok((distance(state) != UNKNOWN).then_some(state));
+        return Ok((residue(state) != UNKNOWN).then_some(state));
     }
     for m in THIRD {
         let turn = Turn(m);
@@ -85,25 +100,29 @@ fn enter(
 pub fn pair(start: Matching, search: &Search) -> Result<Vec<Turn>> {
     let mut path = Vec::new();
     let mut depth = 0;
-    let mut state = loop {
+    let state = loop {
         if let Some(found) = enter(start, depth, &mut path, search)? {
             break found;
         }
         depth += 1;
     };
 
+    descend(state, |turn| path.push(turn))?;
+    Ok(path)
+}
+
+fn descend(mut state: Matching, mut visit: impl FnMut(Turn)) -> Result<()> {
     // Within the database adjacent distances differ by at most one, so
     // distance modulo three is enough to identify a shortest descent.
     while state != PAIRED {
-        search.check()?;
-        let closer = (distance(state) + 2) % 3;
+        let closer = (residue(state) + 2) % 3;
         let (turn, next) = THIRD
             .into_iter()
             .map(|m| (Turn(m), move_matching(state, m)))
-            .find(|&(_, next)| distance(next) == closer)
+            .find(|&(_, next)| residue(next) == closer)
             .ok_or(Error::Search)?;
-        path.push(turn);
+        visit(turn);
         state = next;
     }
-    Ok(path)
+    Ok(())
 }

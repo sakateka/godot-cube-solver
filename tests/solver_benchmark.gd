@@ -31,7 +31,7 @@ func run() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 420444
 		var times := PackedFloat64Array()
-		var moves := 0
+		var lengths := PackedInt32Array()
 		var over := 0
 		var slowest := ""
 		var maximum := -1.0
@@ -51,7 +51,7 @@ func run() -> void:
 				quit(1)
 				return
 			times.append(ms)
-			moves += answer.size()
+			lengths.append(answer.size())
 			if ms >= 1000.0:
 				over += 1
 			if ms > maximum:
@@ -59,9 +59,13 @@ func run() -> void:
 				slowest = " ".join(sequence)
 		var first := times[0]
 		times.sort()
-		print("%dx%d n=%d first=%.2f ms p50=%.2f ms p95=%.2f ms max=%.2f ms >=1s=%d mean_moves=%.1f" % [
-			size, size, count, first, times[ceili(count * 0.5) - 1], times[ceili(count * 0.95) - 1],
-			maximum, over, float(moves) / count])
+		lengths.sort()
+		var p95 := ceili(count * 0.95) - 1
+		var mean := float(Array(lengths).reduce(func(sum, n): return sum + n)) / count
+		print("%dx%d n=%d first=%.2f ms p50=%.2f ms p95=%.2f ms max=%.2f ms >=1s=%d" % [
+			size, size, count, first, times[ceili(count * 0.5) - 1], times[p95], maximum, over])
+		print("Moves: mean=%.2f p50=%d p95=%d max=%d" % [
+			mean, lengths[ceili(count * 0.5) - 1], lengths[p95], lengths[-1]])
 		print("Slowest scramble: ", slowest)
 	scene.queue_free()
 	quit()

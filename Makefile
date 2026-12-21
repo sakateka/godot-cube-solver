@@ -5,33 +5,36 @@ BIN := addons/solver/bin
 NDK_HOST ?= linux-x86_64
 NDK_BIN := $(ANDROID_NDK_HOME)/toolchains/llvm/prebuilt/$(NDK_HOST)/bin
 
+# An open Godot process may still have the library mapped into memory.
+# Replace the directory entry only once the new file is complete.
+define stage_library
+	mkdir -p $(BIN)/$@
+	cp "$(CARGO_TARGET_DIR)/$(1)" "$(BIN)/$@/$(notdir $(1)).tmp"
+	mv "$(BIN)/$@/$(notdir $(1)).tmp" "$(BIN)/$@/$(notdir $(1))"
+endef
+
 .PHONY: linux android macos ios windows test
 linux:
 	cargo build $(CARGO_FLAGS)
-	mkdir -p $(BIN)/linux
-	cp "$(CARGO_TARGET_DIR)/release/libcube_solver.so" $(BIN)/linux/
+	$(call stage_library,release/libcube_solver.so)
 
 android:
 	CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$(NDK_BIN)/aarch64-linux-android21-clang" \
 	CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" \
 	cargo build $(CARGO_FLAGS) --target aarch64-linux-android
-	mkdir -p $(BIN)/android
-	cp "$(CARGO_TARGET_DIR)/aarch64-linux-android/release/libcube_solver.so" $(BIN)/android/
+	$(call stage_library,aarch64-linux-android/release/libcube_solver.so)
 
 macos:
 	cargo build $(CARGO_FLAGS)
-	mkdir -p $(BIN)/macos
-	cp "$(CARGO_TARGET_DIR)/release/libcube_solver.dylib" $(BIN)/macos/
+	$(call stage_library,release/libcube_solver.dylib)
 
 ios:
 	cargo rustc $(CARGO_FLAGS) --target aarch64-apple-ios --crate-type staticlib
-	mkdir -p $(BIN)/ios
-	cp "$(CARGO_TARGET_DIR)/aarch64-apple-ios/release/libcube_solver.a" $(BIN)/ios/
+	$(call stage_library,aarch64-apple-ios/release/libcube_solver.a)
 
 windows:
 	cargo build $(CARGO_FLAGS)
-	mkdir -p $(BIN)/windows
-	cp "$(CARGO_TARGET_DIR)/release/cube_solver.dll" $(BIN)/windows/
+	$(call stage_library,release/cube_solver.dll)
 
 GODOT ?= godot
 test: linux
