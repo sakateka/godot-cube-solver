@@ -555,6 +555,13 @@ class IdaContext:
 	var urf_idx: int = 0
 	var p1_cubies: Array[Cubie]
 	var urf_cubies: Array[Cubie]
+	var premv_cubies: Array[Cubie]
+	var p1_nodes: Array[Coord]
+	var p2_nodes: Array[Coord2]
+	var p2_root: Coord2
+	var p2_premove_root: Coord2
+	var p2_premove_cubie: Cubie
+	var first_solution: bool = false
 	var premv: PackedByteArray
 	var premv_len: int = 0
 	var max_depth2: int = 0
@@ -562,16 +569,39 @@ class IdaContext:
 	var probes: int = 0
 	var min_probes: int = 0
 	var solution: Solution
+	var should_cancel: Callable
+	var cancelled: bool = false
+	var cancel_poll: int = 0
+
+	func abort_search(_sctx: StaticContext) -> bool:
+		if cancelled:
+			return true
+		cancel_poll += 1
+		if cancel_poll % 64 == 0 and should_cancel.is_valid() and should_cancel.call():
+			cancelled = true
+		return cancelled
 
 	func _init():
 		mv.resize(30)
 		premv.resize(15)
-		p1_cubies.resize(20)
+		p1_cubies.resize(21)
 		urf_cubies.resize(6)
-		for i in range(20):
+		premv_cubies.resize(MAX_PREMV_LEN)
+		p1_nodes.resize(22)
+		p2_nodes.resize(32)
+		for i in range(p1_cubies.size()):
 			p1_cubies[i] = Cubie.new()
 		for i in range(6):
 			urf_cubies[i] = Cubie.new()
+		for i in range(premv_cubies.size()):
+			premv_cubies[i] = Cubie.new()
+		for i in range(p1_nodes.size()):
+			p1_nodes[i] = Coord.new()
+		for i in range(p2_nodes.size()):
+			p2_nodes[i] = Coord2.new()
+		p2_root = Coord2.new()
+		p2_premove_root = Coord2.new()
+		p2_premove_cubie = Cubie.new()
 		solution = Solution.new()
 
 	func solve_cubie(sctx: StaticContext, stbl: StaticTables, cc: Cubie, target_length: int) -> String:
@@ -612,12 +642,14 @@ class IdaContext:
 		return "Error 8"
 
 	func phase1_pre_moves(sctx: StaticContext, stbl: StaticTables, maxl: int, lm: int, cc: Cubie) -> int:
+		if abort_search(sctx):
+			return -1
 		premv_len = MAX_PREMV_LEN - maxl
 		if premv_len == 0 or ((0x667667 >> lm) & 1) == 0:
 			depth1 = length1 - premv_len
 			allow_shorter = depth1 == MIN_P1PRE_LEN and premv_len != 0
 			p1_cubies[0].copy_from(cc)
-			var node = Coord.new()
+			var node = p1_nodes[0]
 			if node.from_cubie(stbl, p1_cubies[0]) <= depth1:
 				var ret = phase1(sctx, stbl, node, 0, depth1, -1)
 				if ret == 0:
@@ -632,7 +664,7 @@ class IdaContext:
 		if maxl == 1 or premv_len + 1 + MIN_P1PRE_LEN >= length1:
 			skip_moves = 0x227227
 
-		var cd = Cubie.new()
+		var cd = premv_cubies[premv_len]
 		lm = lm / 3
 
 		for m in range(18):
@@ -653,11 +685,8 @@ class IdaContext:
 		return 1
 
 	func phase1(sctx: StaticContext, stbl: StaticTables, node: Coord, _ssym: int, maxl: int, lm: int) -> int:
-		# Check for cancellation
-		if sctx.should_stop:
+		if abort_search(sctx):
 			return -1
-
-		var next_node = Coord.new()
 
 		if node.prun == 0 and maxl < 5:
 			if allow_shorter or maxl == 0:
@@ -668,6 +697,7 @@ class IdaContext:
 			else:
 				return 1
 
+		var next_node = p1_nodes[depth1 - maxl + 1]
 		for axis in range(0, N_MOVES_P1, 3):
 			if axis == lm or axis == lm - 9:
 				continue
@@ -693,24 +723,21 @@ class IdaContext:
 
 	func init_phase2(sctx: StaticContext, stbl: StaticTables) -> int:
 		probes += 1
-		var cc = p1_cubies[0].clone() if depth1 == 0 else Cubie.new()
-
 		for i in range(valid1, depth1):
-			Cubie.corn_mult(p1_cubies[i], sctx.movecube[mv[i]], cc)
-			Cubie.edge_mult(p1_cubies[i], sctx.movecube[mv[i]], cc)
-			p1_cubies[i + 1].copy_from(cc)
+			Cubie.corn_mult(p1_cubies[i], sctx.movecube[mv[i]], p1_cubies[i + 1])
+			Cubie.edge_mult(p1_cubies[i], sctx.movecube[mv[i]], p1_cubies[i + 1])
 
 		valid1 = depth1
-		var node1 = Coord2.new()
+		var cc = p1_cubies[depth1]
+		var node1 = p2_root
 		var prun = node1.from_cubie(sctx, stbl, cc)
-		var node2 = Coord2.new()
+		var node2 = p2_premove_root
 
 		if premv_len > 0:
 			var m = premv[premv_len - 1] / 3 * 3 + 1
-			var cd = Cubie.new()
-			Cubie.corn_mult(sctx.movecube[m], cc, cd)
-			Cubie.edge_mult(sctx.movecube[m], cc, cd)
-			prun = min(prun, node2.from_cubie(sctx, stbl, cd))
+			Cubie.corn_mult(sctx.movecube[m], cc, p2_premove_cubie)
+			Cubie.edge_mult(sctx.movecube[m], cc, p2_premove_cubie)
+			prun = min(prun, node2.from_cubie(sctx, stbl, p2_premove_cubie))
 
 		if prun > max_depth2:
 			return prun - max_depth2
@@ -719,9 +746,13 @@ class IdaContext:
 		while depth2 >= prun:
 			var sol_src = 0
 			var ret = phase2(sctx, stbl, node1, depth2, depth1, 10)
+			if cancelled:
+				return -1
 			if ret < 0 and premv_len > 0:
 				sol_src = 1
 				ret = phase2(sctx, stbl, node2, depth2, depth1, 10)
+				if cancelled:
+					return -1
 			if ret < 0:
 				break
 
@@ -742,6 +773,8 @@ class IdaContext:
 				solution.append_move(premv[i])
 
 			target_length = solution.length
+			if first_solution:
+				return 0
 			depth2 -= 1
 
 		if depth2 != max_depth2:
@@ -751,11 +784,13 @@ class IdaContext:
 		return 1
 
 	func phase2(sctx: StaticContext, stbl: StaticTables, node: Coord2, maxl: int, depth: int, lm: int) -> int:
+		if abort_search(sctx):
+			return -100
 		if node.edge == 0 and node.corn == 0 and node.mid == 0:
 			return maxl
 
 		var move_mask = sctx.canon_masks2[lm]
-		var nodex = Coord2.new()
+		var nodex = p2_nodes[depth]
 
 		for m in range(N_MOVES_P2):
 			if (move_mask >> m & 1) != 0:
@@ -789,6 +824,8 @@ class IdaContext:
 				continue
 
 			var ret = phase2(sctx, stbl, nodex, maxl - 1, depth + 1, m)
+			if cancelled:
+				return -100
 			if ret >= 0:
 				mv[depth] = Min2Phase.P2MOVES[m]
 				return ret
@@ -808,7 +845,6 @@ class StaticContext:
 	var canon_masks2: PackedInt32Array
 	var symurf: Cubie
 	var symurfi: Cubie
-	var should_stop: bool = false
 
 	func _init():
 		movecube.resize(18)
@@ -1379,6 +1415,7 @@ func _ready():
 # Arguments:
 # - facelet: the Rubik's cube to be solved, represented in facelet
 # - maxl: number of moves to solve the cube, included. 21 or 20 is recommended.
+# - first_solution: stop at the first solution instead of searching for a shorter one.
 #
 # Facelet for the rubik's cube:
 # ```
@@ -1400,7 +1437,7 @@ func _ready():
 # Example, facelet of solved cube is UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB
 #
 # Return solution moves on success, return "Error " + error_code on failure
-func solve(facelet: String, maxl: int = 21) -> String:
+func solve(facelet: String, maxl: int = 21, should_cancel: Callable = Callable(), first_solution: bool = false) -> String:
 	var cc = Cubie.new()
 	if cc.from_facelet(facelet) < 0:
 		return "Error 1"
@@ -1410,6 +1447,8 @@ func solve(facelet: String, maxl: int = 21) -> String:
 		return "Error " + str(-verify)
 
 	var ctx = IdaContext.new()
+	ctx.should_cancel = should_cancel
+	ctx.first_solution = first_solution
 	return ctx.solve_cubie(global_sctx, global_stbl, cc, min(25, maxl))
 
 # Generate a random cube represented in facelet
