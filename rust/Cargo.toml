@@ -13,6 +13,10 @@ crate-type = ["cdylib"]
 min2phase = "=0.2.4"
 godot = { version = "0.4.5", default-features = false, features = ["api-4-4"] }
 
+# Android loads the extension on the UI thread and runs the scene on the render thread.
+[target.'cfg(target_os = "android")'.dependencies]
+godot = { version = "0.4.5", default-features = false, features = ["experimental-threads"] }
+
 [profile.release]
 strip = "debuginfo"
 
