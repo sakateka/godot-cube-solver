@@ -18,17 +18,13 @@ config/icon="res://icon.svg"
 [autoload]
 
 G="*res://scripts/globals.gd"
-Min2PhaseInstance="*res://addons/min2phase/min2phase.gd"
 
 [display]
 
 window/size/viewport_width=1080
 window/size/viewport_height=2520
+window/stretch/mode="canvas_items"
 window/handheld/orientation=1
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/min2phase/plugin.cfg")
 
 [input_devices]
 

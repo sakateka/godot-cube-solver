@@ -25,12 +25,11 @@ func _ready():
 	G.color_manager = self
 	
 	var solve_btn: SolveButton = $"../../Footer/SolveControls/Solve" as SolveButton
-	face_color_changed.connect(solve_btn._on_face_color_changed.bind(solve_btn))
+	face_color_changed.connect(solve_btn._on_face_color_changed)
 
 func colors_available() -> bool:
-	var not_equal_9 = func(x: int) -> bool:
-		return x != 9
-	return color_use_counts.any(not_equal_9)
+	var required = G.cube.size * G.cube.size
+	return color_use_counts.any(func(count: int) -> bool: return count != required)
 
 func color_to_facelet_letter(color: Color) -> String:
 	var idx = colors.find(color)
@@ -40,7 +39,7 @@ func update_color_ui_for(idx: int) -> void:
 	var label: Label = labels[idx]
 	var count: int = color_use_counts[idx]
 	label.text = String.num_int64(count)
-	buttons[idx].disabled = count == 9
+	buttons[idx].disabled = count == G.cube.size * G.cube.size
 
 func use_color(face_color: Color) -> Color:
 	var face_color_idx = colors.find(face_color)
@@ -52,6 +51,7 @@ func use_color(face_color: Color) -> Color:
 		return G.gray
 	
 	var current = color_use_counts[current_color_idx]
+	var limit = G.cube.size * G.cube.size
 
 	# First we allow to decolor other color
 	if face_color_idx != -1:
@@ -59,10 +59,10 @@ func use_color(face_color: Color) -> Color:
 		update_color_ui_for(face_color_idx)  # force update old label text	
 	
 	# But if the current color is exhausted we should return gray
-	if current == 9:
+	if current == limit:
 		return G.gray
 		
-	color_use_counts[current_color_idx] = min(current + 1, 9)
+	color_use_counts[current_color_idx] = min(current + 1, limit)
 	
 	update_color_ui_for(current_color_idx)  # force update new label text
 	return colors[current_color_idx]
@@ -81,9 +81,19 @@ func mark_all_colors_as_unused() -> void:
 
 func mark_all_colors_as_used() -> void:
 	for idx in range(color_use_counts.size()):
-		color_use_counts[idx] = 9
+		color_use_counts[idx] = G.cube.size * G.cube.size
 		update_color_ui_for(idx)
 	face_color_changed.emit()
+
+
+func _on_size_selected(index: int) -> void:
+	var selector: OptionButton = $"../SizeSelector"
+	var solve_btn: SolveButton = $"../../Footer/SolveControls/Solve"
+	if solve_btn.is_solving or G.cube.is_rotating():
+		selector.select(G.cube.size - 3)
+		return
+	G.cube.set_size(index + 3)
+	solve_btn.set_moves([])
 
 
 func _on_white_focus_entered() -> void:

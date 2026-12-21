@@ -20,16 +20,16 @@ enum EventType {
 
 var last_event: EventType
 
-static func position_to_index(cubie_pos: Vector3, face_pos: Vector3) -> int:
+static func position_to_index(cubie_pos: Vector3, face_pos: Vector3, cube_size: int = 3) -> int:
 	var direction = face_pos / POSITION_MULTIPLIER
 	var group_idx: int = direction_to_group_index(direction)
-	var face_idx: int = Cube.position_to_index_in_group(direction, cubie_pos)
-	var index: int = group_idx * FACES_IN_GROUP + face_idx
+	var face_idx: int = Cube.position_to_index_in_group(direction, cubie_pos, cube_size)
+	var index: int = group_idx * cube_size * cube_size + face_idx
 	return index
 
 static func direction_to_group_index(direction: Vector3) -> int:
 	direction = direction.normalized()
-	direction = Vector3(direction.x as int, direction.y as int, direction.z as int)
+	direction = Vector3(round(direction.x), round(direction.y), round(direction.z))
 	var index: int = face_directions.find(direction)
 	if index == -1:
 		push_error("unreachable case for direction: ", direction.normalized())
