@@ -62,18 +62,5 @@ func set_color(color: Color):
 func clear_color():
 	set_color(G.gray)
 
-func reset_color():
-	var direction = position / POSITION_MULTIPLIER
-	match direction.normalized():
-		Vector3.UP:
-			set_color(G.white)
-		Vector3.RIGHT:
-			set_color(G.red)
-		Vector3.MODEL_FRONT:
-			set_color(G.green)
-		Vector3.DOWN:
-			set_color(G.blue)
-		Vector3.LEFT:
-			set_color(G.orange)
-		Vector3.MODEL_REAR:
-			set_color(G.yellow)
+func reset_color() -> void:
+	set_color(G.color_manager.colors[direction_to_group_index(position)])

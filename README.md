@@ -15,6 +15,11 @@ through the moves. `Stop` cancels a pending result. The reduction search checks
 for cancellation between steps. A running Min2Phase call finishes in its worker
 thread and the app discards its result.
 
+On both sizes, the solved cube has white on top, green in front and red on
+the right. Yellow is opposite white, blue is opposite green and orange is
+opposite red. If your cube swaps blue and yellow, enter the colors as you see
+them. Both solvers recognize that arrangement too.
+
 The rotation panel follows the MoYu booklet. Read each turn while looking
 straight at the named face. A prime (`'`) reverses the turn and `2` means 180°.
 
@@ -25,8 +30,7 @@ straight at the named face. A prime (`'`) reverses the turn and `2` means 180°.
 | `MR` | Inner layer next to the right face | `2R` |
 
 The same rule applies to `U R F D L B`. For example, `r U2 r'` moves centers
-and `u' R U R' F R' F' R u` pairs edges. The 4×4 solver accepts the color
-schemes of both the app and the booklet.
+and `u' R U R' F R' F' R u` pairs edges.
 
 ### Build and run
 

@@ -277,12 +277,11 @@ pub fn solve(cube: Stickers<96>, search: &Search) -> Result<Vec<Turn>> {
     let cube = match cube.pieces() {
         Ok(_) => cube,
         Err(original) => {
-            // The palette assigns blue to D and yellow to B. The MoYu
-            // colour scheme swaps these two. Validate the entire cube
-            // before accepting that labelling, including all 24 wings.
-            let moyu = Stickers(cube.0.map(|c| [0, 1, 2, 5, 4, 3][c as usize]));
-            moyu.pieces().map_err(|_| original)?;
-            moyu
+            // Some cubes swap yellow (D) and blue (B). Check every piece,
+            // including all 24 wings, before accepting the alternate scheme.
+            let swapped = Stickers(cube.0.map(|c| [0, 1, 2, 5, 4, 3][c as usize]));
+            swapped.pieces().map_err(|_| original)?;
+            swapped
         }
     };
     if cube.is_solved() {

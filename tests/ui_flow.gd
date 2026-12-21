@@ -18,6 +18,18 @@ func press_size(button: Button) -> void:
 		event.pressed = pressed
 		root.push_input(event)
 
+func check_palette(colors) -> void:
+	var expected := [Color.WHITE, Color.RED, Color.WEB_GREEN, Color.YELLOW, Color.DARK_ORANGE, Color.BLUE]
+	for i in expected.size():
+		var button: Button = colors.buttons[i]
+		var swatch: ColorRect = button.get_node("ColorRect")
+		button.grab_focus()
+		var paint: Color = colors.use_color(Color.DIM_GRAY)
+		var face := "URFDLB"[i]
+		check(swatch.color.is_equal_approx(expected[i]), "palette color for " + face)
+		check(paint == expected[i] and colors.color_to_facelet_letter(paint) == face, "paint " + face)
+		check(colors.use_color(paint) == Color.DIM_GRAY, "erase " + face)
+
 func run_checks() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
@@ -37,6 +49,7 @@ func run_checks() -> void:
 		check(cube.size == size and selected.button_pressed and not other.button_pressed, "select size %d" % size)
 		check(cube.scale.is_equal_approx(Vector3.ONE * (3.0 / size)), "camera framing %d" % size)
 		check(colors.color_use_counts == [0, 0, 0, 0, 0, 0], "initial colors %d" % size)
+		check_palette(colors)
 		cube.fix_colors()
 		check(colors.color_use_counts == [size * size, size * size, size * size, size * size, size * size, size * size], "fixed colors %d" % size)
 		check(not solve.disabled, "solve enabled %d" % size)

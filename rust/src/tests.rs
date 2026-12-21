@@ -50,7 +50,7 @@ fn booklet_notation() {
 }
 
 #[test]
-fn accepts_booklet_colours() {
+fn accepts_swapped_blue_and_yellow() {
     let moves = parse_moves("MR2 u' l MF B2 r2 b2 L2 u D R b u' ML F2 L r").unwrap();
     let cube = Stickers::<96>::solved().apply(&moves);
     let input: String = cube

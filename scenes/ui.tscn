@@ -543,7 +543,7 @@ color = Color(0, 0.501961, 0, 1)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="BlueLabel" type="Label" parent="UI/Header/Colors/Down"]
+[node name="YellowLabel" type="Label" parent="UI/Header/Colors/Down"]
 layout_mode = 2
 size_flags_vertical = 6
 theme = SubResource("Theme_jka67")
@@ -551,7 +551,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "0"
 horizontal_alignment = 1
 
-[node name="Blue" type="Button" parent="UI/Header/Colors/Down"]
+[node name="Yellow" type="Button" parent="UI/Header/Colors/Down"]
 z_index = 1
 custom_minimum_size = Vector2(70, 70)
 layout_mode = 2
@@ -563,7 +563,7 @@ theme_override_styles/hover = ExtResource("3_n5ude")
 theme_override_styles/pressed = ExtResource("4_y4yjw")
 theme_override_styles/normal = ExtResource("3_n5ude")
 
-[node name="ColorRect" type="ColorRect" parent="UI/Header/Colors/Down/Blue"]
+[node name="ColorRect" type="ColorRect" parent="UI/Header/Colors/Down/Yellow"]
 show_behind_parent = true
 layout_mode = 1
 anchors_preset = 15
@@ -572,7 +572,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
-color = Color(0, 0, 1, 1)
+color = Color(1, 1, 0, 1)
 
 [node name="Left" type="VBoxContainer" parent="UI/Header/Colors"]
 layout_mode = 2
@@ -613,7 +613,7 @@ color = Color(1, 0.54902, 0, 1)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="YellowLabel" type="Label" parent="UI/Header/Colors/Back"]
+[node name="BlueLabel" type="Label" parent="UI/Header/Colors/Back"]
 layout_mode = 2
 size_flags_vertical = 6
 theme = SubResource("Theme_jka67")
@@ -621,7 +621,7 @@ theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "0"
 horizontal_alignment = 1
 
-[node name="Yellow" type="Button" parent="UI/Header/Colors/Back"]
+[node name="Blue" type="Button" parent="UI/Header/Colors/Back"]
 z_index = 1
 custom_minimum_size = Vector2(70, 70)
 layout_mode = 2
@@ -633,7 +633,7 @@ theme_override_styles/hover = ExtResource("3_n5ude")
 theme_override_styles/pressed = ExtResource("4_y4yjw")
 theme_override_styles/normal = ExtResource("3_n5ude")
 
-[node name="ColorRect" type="ColorRect" parent="UI/Header/Colors/Back/Yellow"]
+[node name="ColorRect" type="ColorRect" parent="UI/Header/Colors/Back/Blue"]
 show_behind_parent = true
 layout_mode = 1
 anchors_preset = 15
@@ -642,7 +642,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
-color = Color(1, 1, 0, 1)
+color = Color(0, 0, 1, 1)
 
 [node name="MarginContainer4" type="MarginContainer" parent="UI/Header/Colors"]
 layout_mode = 2
@@ -829,12 +829,6 @@ layout_mode = 2
 [connection signal="pressed" from="UI/Header/SizeSelector/Buttons/Four" to="UI/Header/Colors" method="_on_size_selected" binds=[4]]
 [connection signal="pressed" from="PanelContainer/VBoxContainer/Backspace" to="PanelContainer" method="_on_backspace_pressed"]
 [connection signal="pressed" from="PanelContainer/VBoxContainer/Close" to="PanelContainer" method="_on_close_pressed"]
-[connection signal="focus_entered" from="UI/Header/Colors/Up/White" to="UI/Header/Colors" method="_on_white_focus_entered"]
-[connection signal="focus_entered" from="UI/Header/Colors/Right/Red" to="UI/Header/Colors" method="_on_red_focus_entered"]
-[connection signal="focus_entered" from="UI/Header/Colors/Front/Green" to="UI/Header/Colors" method="_on_green_focus_entered"]
-[connection signal="focus_entered" from="UI/Header/Colors/Down/Blue" to="UI/Header/Colors" method="_on_blue_focus_entered"]
-[connection signal="focus_entered" from="UI/Header/Colors/Left/Orange" to="UI/Header/Colors" method="_on_orange_focus_entered"]
-[connection signal="focus_entered" from="UI/Header/Colors/Back/Yellow" to="UI/Header/Colors" method="_on_yellow_focus_entered"]
 [connection signal="pressed" from="UI/Footer/Controls/Reset" to="UI/Footer/Controls/Reset" method="_on_pressed"]
 [connection signal="pressed" from="UI/Footer/Controls/Fix" to="UI/Footer/Controls/Fix" method="_on_pressed"]
 [connection signal="pressed" from="UI/Footer/Controls/Clear" to="UI/Footer/Controls/Clear" method="_on_pressed"]

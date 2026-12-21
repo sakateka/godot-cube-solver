@@ -5,7 +5,7 @@ var labels: Array[Label]
 var buttons: Array[Button]
 var current_color_idx: int = 0
 
-var colors: Array[Color] = [G.white, G.red, G.green, G.blue, G.orange, G.yellow]
+var colors: Array[Color] = [G.white, G.red, G.green, G.yellow, G.orange, G.blue]
 const facelet_letters: Array[String] = ["U", "R", "F", "D", "L", "B", "."]
 var color_use_counts: Array[int] = [0, 0, 0, 0 ,0, 0]
 
@@ -14,14 +14,15 @@ signal face_color_changed
 func _ready():
 	labels = [
 		$Up/WhiteLabel, $Right/RedLabel, $Front/GreenLabel,
-		$Down/BlueLabel, $Left/OrangeLabel, $Back/YellowLabel,
+		$Down/YellowLabel, $Left/OrangeLabel, $Back/BlueLabel,
 	]
 	buttons = [
 		$Up/White, $Right/Red, $Front/Green,
-		$Down/Blue, $Left/Orange, $Back/Yellow,
+		$Down/Yellow, $Left/Orange, $Back/Blue,
 	]
-	
-	$Up/WhiteLabel.add_theme_color_override("font_color", G.focus)
+	for idx in buttons.size():
+		buttons[idx].focus_entered.connect(on_color_pressed.bind(idx))
+	on_color_pressed(0)
 	G.color_manager = self
 	
 	var solve_btn: SolveButton = $"../../Footer/SolveControls/Solve" as SolveButton
@@ -95,22 +96,3 @@ func _on_size_selected(cube_size: int) -> void:
 		current.button_pressed = true
 		return
 	G.cube.set_size(cube_size)
-
-
-func _on_white_focus_entered() -> void:
-	on_color_pressed(0)
-
-func _on_red_focus_entered() -> void:
-	on_color_pressed(1)
-
-func _on_green_focus_entered() -> void:
-	on_color_pressed(2)
-
-func _on_blue_focus_entered() -> void:
-	on_color_pressed(3)
-
-func _on_orange_focus_entered() -> void:
-	on_color_pressed(4)
-	
-func _on_yellow_focus_entered() -> void:
-	on_color_pressed(5)
