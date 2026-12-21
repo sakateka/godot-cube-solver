@@ -36,6 +36,14 @@ windows:
 	cargo build $(CARGO_FLAGS)
 	$(call stage_library,release/cube_solver.dll)
 
+# Load the extension before the first headless scan to avoid a crash while
+# Godot generates its class documentation (godotengine/godot#111048).
+linux macos windows: | .godot/extension_list.cfg
+
+.godot/extension_list.cfg:
+	mkdir -p $(@D)
+	printf '%s\n' 'res://addons/solver/cube_solver.gdextension' > "$@"
+
 GODOT ?= godot
 test: linux
 	cargo test $(CARGO_FLAGS)

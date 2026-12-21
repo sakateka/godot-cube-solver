@@ -78,15 +78,17 @@ fn response(result: Result<Vec<Turn>>) -> VarDictionary {
                 .iter()
                 .map(|m| GString::from(&m.to_string()))
                 .collect();
-            vdict! { "status": "ok", "moves": tokens }
+            vdict! { "status" => "ok", "moves" => &tokens }
         }
-        Err(Error::Invalid(reason)) => vdict! { "status": "invalid", "error": reason },
-        Err(Error::FlippedEdge) => vdict! { "status": "invalid", "error": "flipped-edge" },
+        Err(Error::Invalid(reason)) => vdict! { "status" => "invalid", "error" => reason },
+        Err(Error::FlippedEdge) => vdict! { "status" => "invalid", "error" => "flipped-edge" },
         Err(Error::PermutationParity) => {
-            vdict! { "status": "invalid", "error": "permutation-parity" }
+            vdict! { "status" => "invalid", "error" => "permutation-parity" }
         }
-        Err(Error::Cancelled) => vdict! { "status": "cancelled" },
-        Err(Error::Search) => vdict! { "status": "error", "error": "Could not verify a solution." },
+        Err(Error::Cancelled) => vdict! { "status" => "cancelled" },
+        Err(Error::Search) => {
+            vdict! { "status" => "error", "error" => "Could not verify a solution." }
+        }
     }
 }
 
@@ -102,10 +104,10 @@ impl CubeSolver {
             return VarDictionary::new();
         }
         vdict! {
-            "face": turn.face() as i64,
-            "power": turn.power() as i64,
-            "first_layer": *layers.start() as i64,
-            "last_layer": *layers.end() as i64,
+            "face" => turn.face() as i64,
+            "power" => turn.power() as i64,
+            "first_layer" => *layers.start() as i64,
+            "last_layer" => *layers.end() as i64,
         }
     }
 

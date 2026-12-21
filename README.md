@@ -4,7 +4,7 @@
 <img width="216" height="468" alt="Screenshot_2" src="https://github.com/user-attachments/assets/3316ed75-af3f-4b63-8824-784a55fd2fe4" />
 <img width="216" height="468" alt="Screenshot_3" src="https://github.com/user-attachments/assets/2571d162-9ae4-437f-a5a4-f36d7b300f29" />
 
-An offline Godot 4.4 app for solving 3×3 and 4×4 cubes. A Rust GDExtension handles
+An offline Godot 4.8 app for solving 3×3 and 4×4 cubes. A Rust GDExtension handles
 both sizes. Godot draws the cube and plays the solution one move at a time.
 
 ### Using the app
@@ -30,8 +30,9 @@ schemes of both the app and the booklet.
 
 ### Build and run
 
-Install Rust 1.88 or newer, Make and Godot 4.4. Build the extension for the
-editor's platform before importing the project. On Linux x86-64 run
+Install Rust 1.94 or newer, Make and Godot 4.8. The extension uses the Godot 4.7
+API bundled with godot-rust 0.5.6. Build it for the editor's platform before
+importing the project. On Linux x86-64 run
 
 ```sh
 make linux
@@ -42,8 +43,9 @@ godot
 Use `make macos` on macOS or `make windows` on Windows x86-64 with a Unix shell.
 The build places the native library in `addons/solver/bin`.
 
-For Android ARM64, install the matching Godot export templates, configure the
-Android and Java SDKs in Godot and set `ANDROID_NDK_HOME` to the NDK directory.
+For Android ARM64, install the Godot 4.8 export templates, Android SDK Platform 36,
+Build Tools 36.1.0 and the NDK. Configure the Android SDK and JDK 17 paths in
+Godot and set `ANDROID_NDK_HOME` to the NDK directory.
 The Makefile defaults to a Linux x86-64 host. On macOS set `NDK_HOST=darwin-x86_64`.
 
 ```sh
