@@ -21,7 +21,6 @@ var cubieScene: PackedScene = preload("res://scenes/cubie.tscn")
 var cubies: Array[MeshInstance3D] = []
 
 func _ready() -> void:
-	$CubieRoot.set_meta(POSITION_META, $CubieRoot.position)
 	G.cube = self
 	_create_cubies()
 
