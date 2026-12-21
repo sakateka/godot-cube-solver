@@ -22,13 +22,14 @@ opposite red. If your cube swaps blue and yellow, enter the colors as you see
 them. Both solvers recognize that arrangement too.
 
 The rotation panel follows the MoYu booklet. Read each turn while looking
-straight at the named face. A prime (`'`) reverses the turn and `2` means 180°.
+straight at the named face. A prime (`'`) reverses the turn and a trailing
+`2` means 180°.
 
-| Move | Layers turned clockwise | Equivalent notation |
-| --- | --- | --- |
-| `R` | Right face | `R` |
-| `r` | Both right layers | `Rw` (wide) |
-| `MR` | Inner layer next to the right face | `2R` |
+| Move | Layers turned clockwise |
+| --- | --- |
+| `R` | Rightmost layer |
+| `r` | Both right layers together |
+| `MR` | Second layer from the right only |
 
 The same rule applies to `U R F D L B`. For example, `r U2 r'` moves centers
 and `u' R U R' F R' F' R u` pairs edges.
