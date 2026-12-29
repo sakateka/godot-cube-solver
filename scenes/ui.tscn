@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3 uid="uid://bjk47yw7ramg3"]
+[gd_scene load_steps=45 format=3 uid="uid://bjk47yw7ramg3"]
 
 [ext_resource type="Script" uid="uid://chrnm7w6c16er" path="res://scripts/colors_container.gd" id="1_41akx"]
 [ext_resource type="StyleBox" uid="uid://demgshf5bo6w0" path="res://resources/focus.tres" id="1_nltto"]
@@ -26,6 +26,10 @@
 [ext_resource type="Theme" uid="uid://vau6uogsvfua" path="res://resources/size_selector.tres" id="21_sizes"]
 [ext_resource type="Texture2D" uid="uid://bgfv5rhb2i86c" path="res://icons/size-3.svg" id="22_three"]
 [ext_resource type="Texture2D" uid="uid://7hatbyair2p2" path="res://icons/size-4.svg" id="23_four"]
+
+[ext_resource type="Script" uid="uid://yacd1otj0b0r" path="res://scripts/buttons/scan.gd" id="24_scan"]
+[ext_resource type="Texture2D" uid="uid://dpul2bjwgw78s" path="res://icons/scan.svg" id="25_camera"]
+[ext_resource type="Texture2D" uid="uid://ul82rv4gc65o" path="res://icons/scan-pressed.svg" id="26_camera_pressed"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_r3fl7"]
 blend_mode = 4
@@ -712,6 +716,16 @@ texture_pressed = ExtResource("13_f7tlh")
 ignore_texture_size = true
 stretch_mode = 5
 
+[node name="Scan" type="TextureButton" parent="UI/Footer/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Scan cube"
+texture_normal = ExtResource("25_camera")
+texture_pressed = ExtResource("26_camera_pressed")
+ignore_texture_size = true
+stretch_mode = 5
+script = ExtResource("24_scan")
+
 [node name="MarginContainer7" type="MarginContainer" parent="UI/Footer/Controls"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -720,6 +734,17 @@ size_flags_vertical = 3
 [node name="MarginContainer" type="MarginContainer" parent="UI/Footer"]
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
+
+[node name="ScanStatus" type="Label" parent="UI/Footer"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 3
+custom_minimum_size = Vector2(980, 0)
+theme_override_font_sizes/font_size = 46
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
 
 [node name="Rotations" type="HBoxContainer" parent="UI/Footer"]
 layout_mode = 2
@@ -769,6 +794,36 @@ size_flags_vertical = 3
 
 [node name="MarginContainer2" type="MarginContainer" parent="UI/Footer"]
 custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+
+[node name="ScanActions" type="HBoxContainer" parent="UI/Footer"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="Left" type="Control" parent="UI/Footer/ScanActions"]
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+
+[node name="Autofix" type="Button" parent="UI/Footer/ScanActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/focus = SubResource("StyleBoxFlat_sesyt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_0tsab")
+theme_override_styles/normal = SubResource("StyleBoxFlat_i5tog")
+text = "Autofix"
+
+[node name="Apply" type="Button" parent="UI/Footer/ScanActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/focus = SubResource("StyleBoxFlat_sesyt")
+theme_override_styles/hover = SubResource("StyleBoxFlat_0tsab")
+theme_override_styles/normal = SubResource("StyleBoxFlat_i5tog")
+text = "Apply"
+
+[node name="Right" type="Control" parent="UI/Footer/ScanActions"]
+custom_minimum_size = Vector2(50, 0)
 layout_mode = 2
 
 [node name="SolveControls" type="HBoxContainer" parent="UI/Footer"]
@@ -833,6 +888,7 @@ layout_mode = 2
 [connection signal="pressed" from="UI/Footer/Controls/Fix" to="UI/Footer/Controls/Fix" method="_on_pressed"]
 [connection signal="pressed" from="UI/Footer/Controls/Clear" to="UI/Footer/Controls/Clear" method="_on_pressed"]
 [connection signal="pressed" from="UI/Footer/Controls/Rotations" to="PanelContainer" method="_on_rotations_pressed"]
+[connection signal="pressed" from="UI/Footer/Controls/Scan" to="UI/Footer/Controls/Scan" method="_on_pressed"]
 [connection signal="pressed" from="UI/Footer/SolveControls/Prev" to="UI/Footer/SolveControls/Prev" method="_on_pressed"]
 [connection signal="pressed" from="UI/Footer/SolveControls/Solve" to="UI/Footer/SolveControls/Solve" method="_on_pressed"]
 [connection signal="pressed" from="UI/Footer/SolveControls/Next" to="UI/Footer/SolveControls/Next" method="_on_pressed"]

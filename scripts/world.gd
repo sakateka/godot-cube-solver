@@ -33,6 +33,6 @@ func _layout_android() -> void:
 
 
 func _unhandled_input(event):
-	if event is InputEventScreenDrag:
+	if event is InputEventScreenDrag and $Control/UI/Footer.visible:
 		cube.rotate_x(event.relative.y * ROTATION_SPEED)
 		cube.rotate_y(event.relative.x * ROTATION_SPEED)

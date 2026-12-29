@@ -51,3 +51,4 @@ test: linux
 	"$(GODOT)" --headless --script tests/solver.gd
 	"$(GODOT)" --headless --script tests/cube_sizes.gd
 	"$(GODOT)" --headless --script tests/ui_flow.gd
+	"$(GODOT)" --headless --script tests/scanner.gd
