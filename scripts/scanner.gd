@@ -13,14 +13,17 @@ const HINTS := [
 ]
 const ACCENT := Color("4a408a")
 const ScanCube = preload("res://scripts/scan_cube.gd")
+const Examples = preload("res://scripts/scan_examples.gd")
 
 @onready var header: Control = $"../Header"
 @onready var footer: Control = $"../Footer"
 @onready var result_status: Label = $"../Footer/ScanStatus"
 @onready var autofix: Button = $"../Footer/ScanActions/Autofix"
 @onready var apply: Button = $"../Footer/ScanActions/Apply"
+@onready var save: Button = $"../Footer/Controls/Samples/Save"
 @onready var scan_button: TextureButton = $"../Footer/Controls/Scan"
 @onready var book: TextureButton = $"../Footer/Controls/Rotations"
+@onready var collect: Button = $Actions/Examples
 @onready var camera := $Camera
 @onready var grid: Control = $Grid
 @onready var hint: Label = $Hint
@@ -30,7 +33,7 @@ const ScanCube = preload("res://scripts/scan_cube.gd")
 @onready var next: Button = $Actions/Next
 
 var presentation: ScanCube
-var recognized := ""
+var examples := Examples.new()
 var side: int
 var step := 0
 var scans: Array[PackedColorArray] = []
@@ -58,9 +61,11 @@ func _ready() -> void:
 	header.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	autofix.pressed.connect(_autofix)
 	apply.pressed.connect(_apply)
+	save.pressed.connect(_examples)
 	footer.get_node("Controls/Reset").pressed.connect(_stop_return)
 	footer.get_node("Controls/Fix").pressed.connect(queue_free)
 	footer.get_node("Controls/Clear").pressed.connect(queue_free)
+	collect.pressed.connect(_examples)
 	scans.resize(6)
 	previous_picking = get_viewport().physics_object_picking
 	get_viewport().physics_object_picking = false
@@ -102,11 +107,15 @@ func _exit_tree() -> void:
 func _begin(index: int) -> void:
 	step = index
 	failed = false
+	collect.disabled = false
 	camera.sampling = true
 	frozen = false
 	finished = false
 	samples.clear()
 	labels = ""
+	collect.visible = step == 0 and not replacing
+	collect.text = "Samples on" if examples.enabled else "Samples off"
+	examples.current = null
 	hint.text = HINTS[step]
 	if replacing and step < 4:
 		hint.text = "Show the %s face again. Keep the original side on top." % NAMES[ORDER[step]].to_lower()
@@ -116,7 +125,7 @@ func _begin(index: int) -> void:
 			presentation.clear_face(ORDER[i])
 	presentation.turn_to(ORDER[step], camera.get_texture())
 	_update_counts()
-	back.visible = step > 0 or replacing
+	back.visible = not collect.visible
 	back.text = "Back"
 	back.disabled = step == 0 and not replacing
 	retake.visible = false
@@ -131,6 +140,7 @@ func _failed(message: String) -> void:
 	if finished or frozen:
 		return
 	failed = true
+	collect.disabled = true
 	status.text = message
 	next.text = "Retry"
 	next.disabled = false
@@ -139,6 +149,8 @@ func _failed(message: String) -> void:
 func _frame(image: Image) -> void:
 	if frozen or finished or failed or presentation.motion.is_running():
 		return
+	if examples.enabled:
+		examples.current = image
 	var colors := Samples.sample(image, side)
 	var stable := samples.update(colors)
 	next.disabled = samples.frames == 0
@@ -172,6 +184,7 @@ func _freeze() -> void:
 func _back() -> void:
 	if replacing:
 		camera.stop()
+		examples.current = null
 		_finish(true)
 	elif step > 0:
 		_begin(step - 1)
@@ -184,7 +197,7 @@ func retake_face() -> void:
 		replacing = true
 		step = ORDER.find(presentation.nearest_face())
 		presentation.clear_marks()
-		presentation.show_result(recognized, false)
+		presentation.show_result(examples.recognized, false)
 		footer.hide()
 		show()
 	_begin(step)
@@ -207,6 +220,7 @@ func _next() -> void:
 func _accept() -> void:
 	var face: int = ORDER[step]
 	previews[face] = labels
+	examples.accept(face)
 	scans[face] = samples.average.duplicate()
 	if step == 5 or replacing:
 		camera.stop()
@@ -231,7 +245,7 @@ func _finish(cancel_retake: bool) -> void:
 	_result_controls(true)
 	footer.show()
 	if not cancel_retake:
-		recognized = "".join(previews)
+		examples.recognized = "".join(previews)
 		_original_result()
 	_show_result(true)
 
@@ -244,10 +258,12 @@ func _result_controls(enabled: bool) -> void:
 	scan_button.tooltip_text = "Retake the face in front" if enabled else "Scan cube"
 	footer.get_node("ScanActions").visible = enabled
 	result_status.visible = enabled
+	save.visible = enabled and examples.enabled
 
 
 func _original_result() -> void:
-	result = recognized
+	result = examples.recognized
+	examples.rotations.fill(0)
 	var orientation := CubeSolver.scan_orientation(result)
 	valid = orientation.status == "ok" and orientation.turns.count(0) == 6
 	fixed = false
@@ -281,8 +297,9 @@ func _autofix() -> void:
 			needs_manual = true
 		else:
 			result = correction.facelets
+			examples.rotations = correction.turns
 			for i in 6:
-				for turn in correction.turns[i]:
+				for turn in examples.rotations[i]:
 					_rotate(i)
 			valid = true
 			fixed = true
@@ -320,7 +337,7 @@ func _show_result(align: bool) -> void:
 	if fixed:
 		marks = PackedInt32Array()
 		for i in result.length():
-			if result[i] != recognized[i]:
+			if result[i] != examples.recognized[i]:
 				marks.append(i)
 		result_status.text = "Fixed 1 sticker" if marks.size() == 1 else "Fixed %d stickers" % marks.size()
 	elif valid:
@@ -397,3 +414,40 @@ func _draw_grid() -> void:
 			grid.draw_rect(rect.grow(9), Color.WHITE, false, 5)
 		grid.draw_string(get_theme_default_font(), Vector2(i * slot, grid.size.y - 2),
 				NAMES[face], HORIZONTAL_ALIGNMENT_CENTER, slot, 33, ACCENT if i == step else Color("192438"))
+
+
+func _examples() -> void:
+	if not finished:
+		examples.toggle()
+		_begin(0)
+		if examples.enabled:
+			hint.text = "Fit the first face. You can save the six photos and labels after scanning."
+		if not camera.is_processing() and not camera.waiting:
+			open()
+		return
+	var filename := "cube-%dx%d-%s.zip" % [side, side, Time.get_datetime_string_from_system().replace(":", "-")]
+	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		var error := DisplayServer.file_dialog_show("Save samples", "", filename, false,
+				DisplayServer.FILE_DIALOG_MODE_SAVE_FILE, ["*.zip"], _save_selected)
+		if error == OK:
+			return
+	var folder := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+	if folder.is_empty() or not DirAccess.dir_exists_absolute(folder):
+		folder = OS.get_user_data_dir()
+	var path := folder.path_join(filename)
+	if FileAccess.file_exists(path):
+		result_status.text = "File already exists. Try again in a second."
+		return
+	_save_selected(true, [path], 0)
+
+
+func _save_selected(ok: bool, paths: PackedStringArray, _filter: int) -> void:
+	if not ok or paths.is_empty():
+		return
+	var error := examples.save(paths[0], scans, result, valid)
+	if error != OK:
+		result_status.text = "Could not save samples. " + error_string(error)
+	elif paths[0].begins_with("content://"):
+		result_status.text = "Samples saved."
+	else:
+		result_status.text = "Saved in " + paths[0].get_base_dir()

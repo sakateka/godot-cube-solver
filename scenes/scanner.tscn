@@ -77,6 +77,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Back"
 
+[node name="Examples" type="Button" parent="Actions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 38
+text = "Samples off"
+
 [node name="Cancel" type="Button" parent="Actions"]
 layout_mode = 2
 size_flags_horizontal = 3

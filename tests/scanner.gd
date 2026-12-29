@@ -27,6 +27,29 @@ func frame(text: String, side: int) -> Image:
 	return image
 
 
+func check_zip(scanner, input: String, side: int) -> void:
+	var target := FileAccess.create_temp(FileAccess.WRITE, "scan-test", "zip")
+	var path := target.get_path_absolute()
+	target.close()
+	var err: Error = scanner.examples.save(path, scanner.scans, scanner.result, scanner.valid)
+	check(err == OK, "save ZIP " + error_string(err))
+	var zip := ZIPReader.new()
+	if zip.open(path) != OK:
+		check(false, "open sample archive")
+		return
+	var metadata = JSON.parse_string(zip.read_file("scan.json").get_string_from_utf8())
+	check(metadata.reviewed == input and metadata.valid, "reviewed facelets")
+	if side == 4:
+		check(metadata.clockwise_quarter_turns[5] == 3 and metadata.recognized != input, "saved rotation")
+	check(metadata.samples_srgb.size() == input.length(), "exported samples")
+	check(metadata.size == side and zip.get_files().size() == 7, "archive size")
+	for face in "URFDLB":
+		var image := Image.new()
+		check(image.load_png_from_buffer(zip.read_file(face + ".png")) == OK, "PNG " + face)
+		check(image.get_size() == Vector2i(404, 404), "camera crop " + face)
+	zip.close()
+
+
 func run_checks() -> void:
 	var scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(scene)
@@ -67,6 +90,7 @@ func run_checks() -> void:
 		check(not cube.set_facelet("X") and cube.get_facelet() == input, "reject malformed input")
 		scanner = load("res://scenes/scanner.tscn").instantiate()
 		scene.get_node("Control/UI").add_child(scanner)
+		scanner.examples.enabled = true
 		for i in 6:
 			var face: int = [2, 1, 5, 4, 0, 3][i]
 			var text := input.substr(face * side * side, side * side)
@@ -94,7 +118,7 @@ func run_checks() -> void:
 		check(scanner.apply.is_visible_in_tree() and not scanner.grid.is_visible_in_tree(), "replace thumbnails")
 		await process_frame
 		check(book.is_visible_in_tree() and book.disabled, "keep book in place while inspecting")
-		check(button.is_visible_in_tree() and button.get_global_rect() == camera_rect, "same camera position after capture")
+		check(button.is_visible_in_tree() and button.get_global_rect() == camera_rect, "same camera position with Save ZIP")
 		check(cube.visible and colors.is_visible_in_tree(), "main interface")
 		scanner.presentation.motion.custom_step(3.0)
 		check(cube.quaternion.is_equal_approx(Quaternion.IDENTITY), "return front")
@@ -119,6 +143,7 @@ func run_checks() -> void:
 		check(scanner.ORDER[scanner.step] == 1, "retake nearest")
 		scanner._back()
 		check(scanner.result == input and scanner.finished and scanner.valid, "cancel retake")
+		check_zip(scanner, input, side)
 		scanner.apply.pressed.emit()
 		await process_frame
 		check(cube.get_facelet() == input, "import %d" % side)
