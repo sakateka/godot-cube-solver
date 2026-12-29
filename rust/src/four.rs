@@ -273,8 +273,8 @@ fn finish(mut cube: Stickers<96>, search: &Search) -> Result<Vec<Turn>> {
     Err(Error::Search)
 }
 
-pub fn solve(cube: Stickers<96>, search: &Search) -> Result<Vec<Turn>> {
-    let cube = match cube.pieces() {
+pub fn validated(cube: Stickers<96>) -> Result<Stickers<96>> {
+    Ok(match cube.pieces() {
         Ok(_) => cube,
         Err(original) => {
             // Some cubes swap yellow (D) and blue (B). Check every piece,
@@ -283,7 +283,11 @@ pub fn solve(cube: Stickers<96>, search: &Search) -> Result<Vec<Turn>> {
             swapped.pieces().map_err(|_| original)?;
             swapped
         }
-    };
+    })
+}
+
+pub fn solve(cube: Stickers<96>, search: &Search) -> Result<Vec<Turn>> {
+    let cube = validated(cube)?;
     if cube.is_solved() {
         return Ok(Vec::new());
     }

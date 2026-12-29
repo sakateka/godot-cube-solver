@@ -4,6 +4,7 @@ mod joint;
 mod model;
 mod pairing;
 mod reduction;
+mod scanner;
 mod shorten;
 mod three;
 
@@ -94,6 +95,43 @@ fn response(result: Result<Vec<Turn>>) -> VarDictionary {
 
 #[godot_api]
 impl CubeSolver {
+    #[func]
+    fn scan_colors(samples: PackedColorArray) -> VarDictionary {
+        let rgb: Vec<_> = samples.as_slice().iter().map(|s| [s.r, s.g, s.b]).collect();
+        let Some(reading) = scanner::classify(&rgb) else {
+            return VarDictionary::new();
+        };
+        let text: String = reading
+            .labels
+            .iter()
+            .map(|&i| b"URFDLB"[i] as char)
+            .collect();
+        let uncertain = PackedInt32Array::from(reading.uncertain.as_slice());
+        vdict! { "facelets" => text.as_str(), "uncertain" => &uncertain }
+    }
+
+    #[func]
+    fn scan_orientation(facelets: GString) -> VarDictionary {
+        match scanner::check(&facelets.to_string()) {
+            Ok(code) => {
+                let turns: PackedInt32Array =
+                    (0..6).map(|i| ((code >> (2 * i)) & 3) as i32).collect();
+                vdict! { "status" => "ok", "turns" => &turns }
+            }
+            Err(reason) => vdict! { "status" => reason },
+        }
+    }
+
+    #[func]
+    fn scan_autofix(samples: PackedColorArray, original: GString) -> VarDictionary {
+        let rgb: Vec<_> = samples.as_slice().iter().map(|s| [s.r, s.g, s.b]).collect();
+        let Some((text, code)) = scanner::autofix(&rgb, &original.to_string()) else {
+            return VarDictionary::new();
+        };
+        let turns: PackedInt32Array = (0..6).map(|i| ((code >> (2 * i)) & 3) as i32).collect();
+        vdict! { "facelets" => text.as_str(), "turns" => &turns }
+    }
+
     #[func]
     fn parse_turn(token: GString, size: i64) -> VarDictionary {
         let Ok(turn) = token.to_string().parse::<Turn>() else {
