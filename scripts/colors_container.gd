@@ -40,7 +40,7 @@ func update_color_ui_for(idx: int) -> void:
 	var label: Label = labels[idx]
 	var count: int = color_use_counts[idx]
 	label.text = String.num_int64(count)
-	buttons[idx].disabled = count == G.cube.size * G.cube.size
+	buttons[idx].disabled = count >= G.cube.size * G.cube.size
 
 func use_color(face_color: Color) -> Color:
 	var face_color_idx = colors.find(face_color)
@@ -60,7 +60,7 @@ func use_color(face_color: Color) -> Color:
 		update_color_ui_for(face_color_idx)  # force update old label text	
 	
 	# But if the current color is exhausted we should return gray
-	if current == limit:
+	if current >= limit:
 		return G.gray
 		
 	color_use_counts[current_color_idx] = min(current + 1, limit)

@@ -121,6 +121,30 @@ func get_facelet() -> String:
 				facelet_str[index] = G.color_manager.color_to_facelet_letter(face.get_color())
 	return "".join(facelet_str)
 
+func set_facelet(text: String, allow_unbalanced := false) -> bool:
+	if in_rotation or text.length() != 6 * size * size:
+		return false
+	var counts: Array[int] = [0, 0, 0, 0, 0, 0]
+	for letter in text:
+		var color := "URFDLB".find(letter)
+		if color < 0:
+			return false
+		counts[color] += 1
+		if not allow_unbalanced and counts[color] > size * size:
+			return false
+	reset_cubie_rotations()
+	rotation = Vector3.ZERO
+	for cubie in cubies:
+		for face in cubie.get_children():
+			if face is Face:
+				var index := Face.position_to_index(cubie.position, face.position, size)
+				face.set_color(G.color_manager.colors["URFDLB".find(text[index])])
+	G.color_manager.color_use_counts = counts
+	for i in 6:
+		G.color_manager.update_color_ui_for(i)
+	G.color_manager.face_color_changed.emit()
+	return true
+
 func is_rotating() -> bool:
 	return in_rotation
 
