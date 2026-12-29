@@ -1,9 +1,9 @@
 ## Godot Cube Solver
 
-<img width="216" alt="Screenshot_1" src="https://github.com/user-attachments/assets/23f65a47-5ef7-45f2-b63b-bd60c7d2f3b9" />
-<img width="216" alt="Screenshot_2" src="https://github.com/user-attachments/assets/3316ed75-af3f-4b63-8824-784a55fd2fe4" />
-<img width="216" alt="Screenshot_3" src="https://github.com/user-attachments/assets/aca1c4d3-97d2-461a-a23b-18535b5ed122" />
-<img width="216" alt="Screenshot_4" src="https://github.com/user-attachments/assets/487f98bf-1fa0-444a-a544-dc9de3e48a32" />
+<img width="200" alt="Screenshot_1" src="https://github.com/user-attachments/assets/23f65a47-5ef7-45f2-b63b-bd60c7d2f3b9" />
+<img width="200" alt="Screenshot_2" src="https://github.com/user-attachments/assets/3316ed75-af3f-4b63-8824-784a55fd2fe4" />
+<img width="200" alt="Screenshot_3" src="https://github.com/user-attachments/assets/aca1c4d3-97d2-461a-a23b-18535b5ed122" />
+<img width="200" alt="Screenshot_4" src="https://github.com/user-attachments/assets/487f98bf-1fa0-444a-a544-dc9de3e48a32" />
 
 
 An offline Godot 4.8 app for solving 3×3 and 4×4 cubes. A Rust GDExtension handles
