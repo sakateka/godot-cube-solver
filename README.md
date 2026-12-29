@@ -35,6 +35,50 @@ straight at the named face. A prime (`'`) reverses the turn and a trailing
 The same rule applies to `U R F D L B`. For example, `r U2 r'` moves centers
 and `u' R U R' F R' F' R u` pairs edges.
 
+### Scan a cube
+
+Choose 3×3 or 4×4, tap the camera to the right of the book and allow camera
+access. Hold the cube straight on in diffuse light. The 3D cube turns to the
+same starting view as Reset.
+Align the stickers with the camera image on the cube. The counters above
+the cube show provisional color totals until all six faces are scanned.
+Hold still for automatic capture or tap `Capture`. Confirm with `Next` or
+tap the camera icon to retake that face.
+
+Turn the entire puzzle without moving individual layers. Start with any face.
+Bring the right face into view, then the back, then the left, keeping the same
+side on top. Return to the front before tipping the top toward the camera.
+Return to the front again before showing the bottom.
+
+After the sixth capture the camera stops and the cube faces forward.
+Drag to inspect it. The status shows whether the captured colors describe a
+possible cube. To rescan a face, turn it toward you and tap the camera next
+to the book.
+
+Tap `Autofix` to fit the six measured colors with equal sticker counts and
+check the puzzle, including possible face rotations. Green outlines show
+which stickers changed. Tap `Undo` to return to the original scan. If the
+app cannot find a clear correction, it keeps the original colors.
+
+`Apply` replaces the current puzzle with the displayed colors even if the
+scan needs corrections. Use the palette to fix individual stickers before
+tapping `Solve`. Android Back discards the scan.
+
+#### Optional sample collection
+
+Tap `Samples off` on the first face to enable sample collection. The app remembers
+this setting. When enabled it holds the six accepted crops in memory. Use
+`Save ZIP` after the sixth capture, before applying or cancelling, to keep
+a copy. You can also save a failed scan. The app does not upload images.
+
+The archive contains six PNG crops without overlays and `scan.json`.
+Each face is in camera orientation. The JSON uses URFDLB order, row by row.
+`samples_srgb` contains averaged RGB hex values. `recognized` records the
+initial labels and `reviewed` includes corrections. Rotate each image by
+`clockwise_quarter_turns` to match the reviewed labels. `valid` means the
+cube passed the puzzle checks. Verify the colors against the photos before
+using them as reference labels.
+
 ### Build and run
 
 Install Rust 1.94 or newer, Make and Godot 4.8. The extension uses the Godot 4.7
